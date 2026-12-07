@@ -17,6 +17,13 @@ os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="iqa_uploads_")
 os.environ["APP_ENV"] = "development"
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789"
 os.environ["LOGIN_MAX_FAILURES"] = "5"
+# 测试使用离线哈希向量 + 同步入库，不依赖 Ollama
+os.environ["EMBEDDING_PROVIDER"] = "hash"
+os.environ["EMBEDDING_DIM"] = "64"
+os.environ["EMBEDDING_MODEL"] = "hash"
+os.environ["INGEST_INLINE"] = "true"
+os.environ["CHUNK_SIZE"] = "200"
+os.environ["CHUNK_OVERLAP"] = "30"
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -32,11 +39,9 @@ def _ensure_test_database() -> None:
     assert url.database and url.database.endswith("_test"), "测试库名必须以 _test 结尾，防止误删开发数据"
     admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
     with admin.connect() as conn:
-        exists = conn.execute(
-            text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": url.database}
-        ).first()
-        if not exists:
-            conn.execute(text(f'CREATE DATABASE "{url.database}"'))
+        # 每次测试会话都重建测试库，保证迁移从零开始执行且向量维度与测试配置一致
+        conn.execute(text(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)'))
+        conn.execute(text(f'CREATE DATABASE "{url.database}"'))
     admin.dispose()
 
 

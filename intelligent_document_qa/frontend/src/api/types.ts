@@ -22,3 +22,42 @@ export interface TokenOut {
   access_token: string;
   token_type: string;
 }
+
+export interface KnowledgeBaseWithCounts extends KnowledgeBase {
+  document_count: number;
+  chunk_count: number;
+}
+
+export type DocStatus = "pending" | "processing" | "completed" | "failed";
+
+export interface DocumentItem {
+  id: string;
+  knowledge_base_id: string;
+  filename: string;
+  mime_type: string;
+  file_size: number;
+  status: DocStatus;
+  error_message: string | null;
+  page_count: number | null;
+  char_count: number | null;
+  chunk_count: number;
+  created_at: string;
+  processed_at: string | null;
+}
+
+export interface Page<T> {
+  total: number;
+  items: T[];
+}
+
+export interface ChunkItem {
+  id: string;
+  chunk_index: number;
+  content: string;
+  char_count: number;
+  page_number: number | null;
+  page_end: number | null;
+  heading: string | null;
+  has_embedding: boolean;
+  embedding_dim: number | null;
+}

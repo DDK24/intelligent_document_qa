@@ -27,6 +27,10 @@ class KnowledgeBaseCreate(BaseModel):
         return v or None
 
 
+class KnowledgeBaseUpdate(KnowledgeBaseCreate):
+    """整体更新（PUT）：字段与创建相同。"""
+
+
 class KnowledgeBaseOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -35,3 +39,44 @@ class KnowledgeBaseOut(BaseModel):
     description: str | None
     created_at: datetime
     updated_at: datetime
+    document_count: int = 0
+    chunk_count: int = 0
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    knowledge_base_id: uuid.UUID
+    filename: str
+    mime_type: str
+    file_size: int
+    status: str
+    error_message: str | None
+    page_count: int | None
+    char_count: int | None
+    chunk_count: int
+    created_at: datetime
+    processed_at: datetime | None
+
+
+class DocumentPage(BaseModel):
+    total: int
+    items: list[DocumentOut]
+
+
+class ChunkOut(BaseModel):
+    id: uuid.UUID
+    chunk_index: int
+    content: str
+    char_count: int
+    page_number: int | None
+    page_end: int | None
+    heading: str | None
+    has_embedding: bool
+    embedding_dim: int | None
+
+
+class ChunkPage(BaseModel):
+    total: int
+    items: list[ChunkOut]

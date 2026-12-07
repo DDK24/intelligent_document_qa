@@ -3,6 +3,8 @@ import { useAuth } from "./auth/AuthContext";
 import { useHashRoute } from "./hooks/useHashRoute";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
+import DocumentsPage from "./pages/DocumentsPage";
+import KnowledgePage from "./pages/KnowledgePage";
 
 interface NavItem {
   path: string;
@@ -15,6 +17,7 @@ const NAV: NavItem[] = [
   { path: "/dashboard", label: "系统概览", element: <Dashboard /> },
   { path: "/knowledge", label: "知识库管理" },
   { path: "/documents", label: "文档管理" },
+
   { path: "/chat", label: "智能问答" },
   { path: "/models", label: "模型设置" },
   { path: "/admin", label: "系统管理", adminOnly: true },
@@ -27,7 +30,16 @@ export default function App() {
   if (loading) return <div className="center-msg">加载中…</div>;
   if (!user) return <AuthPage />;
 
-  const items = NAV.filter((item) => !item.adminOnly || user.role === "admin");
+  // 需要路由参数的页面在此动态生成
+  const docKb = path.startsWith("/documents/") ? path.slice("/documents/".length) : undefined;
+  const nav = NAV.map((item) =>
+    item.path === "/knowledge"
+      ? { ...item, element: <KnowledgePage onOpenDocs={(id) => navigate(`/documents/${id}`)} /> }
+      : item.path === "/documents"
+        ? { ...item, element: <DocumentsPage key={docKb ?? "none"} initialKb={docKb} /> }
+        : item,
+  );
+  const items = nav.filter((item) => !item.adminOnly || user.role === "admin");
   const active = items.find((item) => path === item.path || path.startsWith(item.path + "/")) ?? items[0];
 
   return (

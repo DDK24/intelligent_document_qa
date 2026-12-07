@@ -19,9 +19,23 @@ class Settings(BaseSettings):
     openai_model: str | None = None
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b"
-    embedding_model: str = "BAAI/bge-small-zh-v1.5"
+    # 阶段三起：默认使用 Ollama 的 bge-m3（1024 维，中文效果好）。
+    # 可选 provider：ollama | openai | sentence_transformers | hash（离线演示/测试用）
+    embedding_provider: str = "ollama"
+    embedding_model: str = "bge-m3"
+    embedding_dim: int = 1024
+    embedding_base_url: str | None = None  # openai 兼容 provider；为空则回退 OPENAI_BASE_URL
+    embedding_api_key: str | None = None   # 为空则回退 OPENAI_API_KEY
+    embedding_batch_size: int = 16
     upload_dir: str = "./storage/uploads"
     max_upload_mb: int = 20
+
+    # ---- 阶段三：文档处理 ----
+    chunk_size: int = 500
+    chunk_overlap: int = 80
+    ingest_inline: bool = False  # True 时在请求内同步处理（仅测试用）
+    ingest_workers: int = 2
+    max_parsed_chars: int = 3_000_000
 
     # ---- 阶段二：认证与安全 ----
     jwt_algorithm: str = "HS256"

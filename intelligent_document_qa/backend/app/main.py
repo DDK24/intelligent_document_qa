@@ -3,7 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, knowledge_bases
+import logging
+
+from app.api import admin, auth, documents, knowledge_bases
 from app.core.config import settings
 from app.db import check_database, check_pgvector
 
@@ -12,12 +14,21 @@ from app.db import check_database, check_pgvector
 async def lifespan(_: FastAPI):
     settings.validate_for_runtime()
     settings.upload_path.mkdir(parents=True, exist_ok=True)
+    if not settings.ingest_inline:
+        try:  # 数据库暂不可用时不阻止服务启动，保持 /health 可用
+            from app.services.ingestion import recover_stuck_documents
+
+            count = recover_stuck_documents()
+            if count:
+                logging.getLogger("app").info("已重新提交 %d 个未完成的文档", count)
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger("app").warning("启动时恢复文档任务失败：%s", exc)
     yield
 
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.2.0",
+    version="0.3.0",
     description="智能文档管理与知识问答系统 API",
     lifespan=lifespan,
 )
@@ -32,6 +43,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(knowledge_bases.router)
+app.include_router(documents.router)
 app.include_router(admin.router)
 
 

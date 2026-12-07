@@ -1,4 +1,4 @@
 # 导入所有模型，确保 Alembic 与 Base.metadata 能看到全部表
-from app.models.knowledge import KnowledgeBase  # noqa: F401
+from app.models.knowledge import Document, DocumentChunk, KnowledgeBase  # noqa: F401
 from app.models.system import OperationLog  # noqa: F401
 from app.models.user import User  # noqa: F401

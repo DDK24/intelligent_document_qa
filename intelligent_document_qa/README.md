@@ -1,6 +1,6 @@
 # 基于大语言模型的智能文档管理与知识问答系统
 
-当前进度：阶段二（用户系统与数据库）已完成，在阶段一工程骨架上增加了注册/登录/JWT、Alembic 迁移与资源隔离。各阶段详情见 `docs/phases/`。
+当前进度：阶段三（知识库与文档）已完成：知识库 CRUD、文档上传/解析/切片/向量化/索引。各阶段详情见 `docs/phases/`。
 
 ## 技术栈
 - 前端：React + TypeScript + Vite
@@ -60,7 +60,15 @@ npm run dev
 ```
 前端地址：http://localhost:5173
 
-## 4. Ollama（后续阶段启用）
+## 4. Embedding 模型（阶段三起必需）
+默认使用 Ollama 的 bge-m3（1024 维）：
+```powershell
+ollama pull bge-m3
+```
+没有 Ollama 时可在 `.env` 设置 `EMBEDDING_PROVIDER=hash`（仅演示，检索质量弱）。
+**更换 Embedding 模型/维度**：`EMBEDDING_DIM` 决定数据库向量列维度。更换后需 `python -m scripts.reset_vector_dim`（阶段五提供），或删库重建后重新上传文档。
+
+## 5. Ollama（对话模型，阶段四启用）
 安装 Ollama 后，可以拉取一个适合本机资源的模型，例如：
 ```powershell
 ollama pull qwen2.5:7b
