@@ -1,6 +1,6 @@
 # 基于大语言模型的智能文档管理与知识问答系统
 
-当前版本是阶段一工程骨架，目标是先验证 Windows 本地开发环境、前后端启动和 PostgreSQL 连接。
+当前进度：阶段二（用户系统与数据库）已完成，在阶段一工程骨架上增加了注册/登录/JWT、Alembic 迁移与资源隔离。各阶段详情见 `docs/phases/`。
 
 ## 技术栈
 - 前端：React + TypeScript + Vite
@@ -30,7 +30,17 @@ py -3.11 -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 Copy-Item ..\.env.example ..\.env
+alembic upgrade head          # 建表（阶段二起必须执行）
 uvicorn app.main:app --reload
+```
+创建管理员账号（可选，用于访问管理接口）：
+```powershell
+python -m scripts.create_admin --username admin --password "Admin12345"
+```
+运行测试（需要数据库已启动；API 测试会自动创建并使用 `intelligent_qa_test` 库，不影响开发库）：
+```powershell
+pip install -r requirements-dev.txt
+pytest
 ```
 如果 PowerShell 禁止激活脚本，可在当前终端运行：
 ```powershell
@@ -61,4 +71,4 @@ ollama pull qwen2.5:7b
 - 不要把真实 API Key 提交到 Git。
 - `.env` 已加入 `.gitignore`。
 - 当前数据库密码仅用于本地开发，正式部署前必须更换。
-- 当前骨架尚未实现完整登录、文档上传和 RAG 功能；这些会在后续阶段逐步加入。
+- 文档上传与 RAG 功能将在阶段三、四加入。

@@ -27,3 +27,32 @@ h1 { margin: 10px 0 8px; font-size: clamp(24px, 3vw, 34px); }
 .ok { color: #15966b; } .warn { color: #c58b28; } .muted { color: #8994a6; font-weight: 500; }
 @media (max-width: 850px) { .sidebar { width: 185px; } .content { padding: 28px 22px; } .cards { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .sidebar { display: none; } .content { padding: 22px 16px; } .cards { grid-template-columns: 1fr 1fr; } .welcome { padding: 24px; } .orb { display: none; } }
+
+/* ===== 阶段二：认证与通用控件 ===== */
+.nav { cursor: pointer; }
+.nav.disabled { opacity: .45; }
+.sidebar-user { margin-top: auto; padding: 12px; border-top: 1px solid #273958; display: flex; flex-direction: column; gap: 10px; }
+.sidebar-user + .sidebar-note { margin-top: 0; }
+.sidebar-user .who { display: flex; flex-direction: column; gap: 2px; color: #fff; font-size: 14px; }
+.sidebar-user small { color: #8291aa; font-size: 12px; }
+.center-msg { min-height: 100vh; display: grid; place-items: center; color: #7c879b; }
+.auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(135deg, #eaf0fb, #f4f6fb); }
+.auth-card { width: 100%; max-width: 400px; background: #fff; border: 1px solid #e8edf5; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 30px #294f8418; }
+.auth-card h2 { margin: 0; font-size: 22px; }
+.brand.dark { color: #234c83; padding: 0; }
+.hint { color: #7c879b; font-size: 12px; margin: 0; line-height: 1.6; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #44516a; }
+input, select, textarea { font: inherit; padding: 10px 12px; border: 1px solid #d7deea; border-radius: 9px; background: #fff; color: #172033; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #5279bd55; border-color: #5279bd; }
+.btn { font: inherit; font-size: 14px; padding: 10px 16px; border-radius: 9px; border: 1px solid #d7deea; background: #fff; color: #172033; cursor: pointer; }
+.btn:hover { background: #f4f7fc; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn.primary { background: #234c83; border-color: #234c83; color: #fff; }
+.btn.primary:hover { background: #1d3f6e; }
+.btn.danger { color: #c0392b; border-color: #efc4be; }
+.btn.ghost { background: transparent; border-color: #3a4d72; color: #dce5f6; }
+.btn.ghost:hover { background: #273958; }
+.btn.small { padding: 6px 10px; font-size: 12px; }
+.btn.block { width: 100%; }
+.link-btn { background: none; border: none; color: #3f6dc1; cursor: pointer; font: inherit; font-size: 13px; padding: 4px; }
+.form-error { background: #fdecea; color: #b3261e; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
