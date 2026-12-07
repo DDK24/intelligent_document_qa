@@ -1,6 +1,6 @@
 # 基于大语言模型的智能文档管理与知识问答系统
 
-当前进度：阶段四（RAG 问答与双模型）已完成：向量检索、流式问答、引用来源、在线 API/Ollama 切换。各阶段详情见 `docs/phases/`。
+当前进度：阶段五（混合检索、统计、管理后台）已完成。各阶段详情见 `docs/phases/`。
 
 ## 技术栈
 - 前端：React + TypeScript + Vite
@@ -66,7 +66,7 @@ npm run dev
 ollama pull bge-m3
 ```
 没有 Ollama 时可在 `.env` 设置 `EMBEDDING_PROVIDER=hash`（仅演示，检索质量弱）。
-**更换 Embedding 模型/维度**：`EMBEDDING_DIM` 决定数据库向量列维度。更换后需 `python -m scripts.reset_vector_dim`（阶段五提供），或删库重建后重新上传文档。
+**更换 Embedding 模型/维度**：`EMBEDDING_DIM` 决定数据库向量列维度。更换后需先改好 `.env` 再执行 `python -m scripts.reset_vector_dim --yes` 并重启后端，或删库重建后重新上传文档。
 
 ## 5. Ollama（对话模型）
 安装 Ollama 后，可以拉取一个适合本机资源的模型，例如：

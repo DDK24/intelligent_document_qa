@@ -114,3 +114,48 @@ export interface ActiveModel {
   provider: string;
   model: string | null;
 }
+
+export interface MyStats {
+  knowledge_bases: number;
+  documents: number;
+  qa_count: number;
+  conversations: number;
+}
+
+export interface Latency {
+  samples: number;
+  avg_ms: number | null;
+  p50_ms: number | null;
+  p95_ms: number | null;
+}
+
+export interface AdminStats {
+  users: { total: number; active: number; admins: number };
+  knowledge_bases: number;
+  documents: { total: number; by_status: Record<string, number>; parse_success_rate: number | null };
+  chunks: number;
+  conversations: number;
+  qa: {
+    total: number;
+    errors: number;
+    per_day: { date: string; count: number }[];
+    latency_total: Latency;
+    latency_retrieval: Latency;
+    latency_llm: Latency;
+    latency_first_token: Latency;
+  };
+  feedback: { up: number; down: number };
+  recent_errors: { time: string; action: string; detail: Record<string, unknown> | null }[];
+}
+
+export interface LogItem {
+  id: number;
+  time: string;
+  username: string | null;
+  action: string;
+  resource_type: string | null;
+  resource_id: string | null;
+  success: boolean;
+  detail: Record<string, unknown> | null;
+  ip: string | null;
+}

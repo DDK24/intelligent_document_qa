@@ -14,6 +14,7 @@ from app.ai.chunking import chunk_segments
 from app.ai.cleaning import clean_document
 from app.ai.embeddings import EmbeddingError, get_embedding_provider
 from app.ai.parsers import ParseError, parse_file
+from app.ai.tokenize import search_text_for
 from app.core.config import settings
 from app.db import SessionLocal
 from app.models.knowledge import Document, DocumentChunk
@@ -78,6 +79,7 @@ def process_document(document_id: uuid.UUID) -> None:
                         page_number=c.page_number,
                         meta={"page_end": c.page_end, "heading": c.heading},
                         embedding=vec,
+                        search_text=search_text_for(c.content),
                     )
                     for c, vec in zip(chunks[start:start + 500], vectors[start:start + 500])
                 )

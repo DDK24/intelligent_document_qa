@@ -9,14 +9,14 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, get_owned_kb
 from app.core.config import settings
 from app.db import get_db
-from app.models.chat import Conversation, Message, MessageSource
+from app.models.chat import Conversation, Message, MessageFeedback, MessageSource
 from app.models.user import User
 from app.schemas.chat import (
-    ChatRequest, ChatResponse, ConversationDetail, ConversationOut, ConversationRename, MessageOut,
+    ChatRequest, ChatResponse, ConversationDetail, FeedbackIn, FeedbackOut, ConversationOut, ConversationRename, MessageOut,
     SearchHit, SearchRequest, SourceOut,
 )
 from app.services.rag import chat_events
-from app.services.retrieval import vector_search
+from app.services.retrieval import retrieve
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -42,7 +42,7 @@ def chat_stream(req: ChatRequest, user: User = Depends(get_current_user), db: Se
 
     def gen():
         for event in chat_events(user_id, req.knowledge_base_id, req.question, req.conversation_id,
-                                 req.top_k, req.threshold):
+                                 req.top_k, req.threshold, req.mode):
             yield _sse(event)
 
     return StreamingResponse(gen(), media_type="text/event-stream",
@@ -57,7 +57,7 @@ def chat(req: ChatRequest, user: User = Depends(get_current_user), db: Session =
     sources: list[dict] = []
     timings: dict = {}
     for event in chat_events(user.id, req.knowledge_base_id, req.question, req.conversation_id,
-                             req.top_k, req.threshold):
+                             req.top_k, req.threshold, req.mode):
         data = event["data"]
         if event["event"] == "meta":
             conv_id = data["conversation_id"]
@@ -84,12 +84,15 @@ def search(req: SearchRequest, user: User = Depends(get_current_user), db: Sessi
     from app.ai.embeddings import EmbeddingError
 
     try:
-        hits = vector_search(db, user.id, [kb.id], req.query, req.top_k or settings.retrieval_top_k)
+        hits = retrieve(db, user.id, [kb.id], req.query, req.top_k or settings.retrieval_top_k, threshold, req.mode)
     except EmbeddingError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
     return [SearchHit(chunk_id=h.chunk_id, document_id=h.document_id, filename=h.filename,
-                      page_number=h.page_number, heading=h.heading, score=round(h.score, 4), content=h.content)
-            for h in hits if h.score >= threshold]
+                      page_number=h.page_number, heading=h.heading, score=round(h.score, 4),
+                      vector_score=None if h.vector_score is None else round(h.vector_score, 4),
+                      keyword_score=None if h.keyword_score is None else round(h.keyword_score, 4),
+                      content=h.content)
+            for h in hits]
 
 
 def _owned_conversation(db: Session, conv_id: uuid.UUID, user: User) -> Conversation:
@@ -142,3 +145,24 @@ def delete_conversation(conv_id: uuid.UUID, user: User = Depends(get_current_use
     conv = _owned_conversation(db, conv_id, user)
     db.execute(delete(Conversation).where(Conversation.id == conv.id))
     db.commit()
+
+
+@router.post("/messages/{message_id}/feedback", response_model=FeedbackOut)
+def message_feedback(message_id: uuid.UUID, body: FeedbackIn, user: User = Depends(get_current_user),
+                     db: Session = Depends(get_db)):
+    """只能评价自己会话里的 AI 回答；重复提交会覆盖上一次评价。"""
+    msg = db.scalar(
+        select(Message).join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Message.id == message_id, Conversation.user_id == user.id, Message.role == "assistant")
+    )
+    if msg is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="消息不存在")
+    fb = db.scalar(select(MessageFeedback).where(MessageFeedback.message_id == msg.id,
+                                                 MessageFeedback.user_id == user.id))
+    if fb is None:
+        fb = MessageFeedback(message_id=msg.id, user_id=user.id, rating=body.rating, comment=body.comment)
+        db.add(fb)
+    else:
+        fb.rating, fb.comment = body.rating, body.comment
+    db.commit()
+    return FeedbackOut(message_id=msg.id, rating=fb.rating, comment=fb.comment)

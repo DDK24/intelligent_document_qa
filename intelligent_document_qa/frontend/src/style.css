@@ -109,3 +109,14 @@ th { color: #71809b; font-weight: 600; border-top: none; }
 .source-body { padding: 8px 10px; line-height: 1.6; color: #44516a; white-space: pre-wrap; }
 .small-text { font-size: 12px; }
 @media (max-width: 850px) { .chat-layout { grid-template-columns: 1fr; height: auto; } .chat-main { min-height: 70vh; } }
+
+/* ===== 阶段五：管理后台 ===== */
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab { font: inherit; font-size: 14px; padding: 8px 16px; border: 1px solid #d7deea; background: #fff; border-radius: 20px; cursor: pointer; color: #44516a; }
+.tab.active { background: #234c83; color: #fff; border-color: #234c83; }
+.bars { display: flex; gap: 14px; align-items: flex-end; height: 150px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.bar { width: 100%; max-width: 46px; background: #5279bd; border-radius: 6px 6px 0 0; min-height: 2px; }
+.feedback { display: inline-flex; gap: 4px; margin-left: 8px; }
+.feedback button { border: 1px solid #d7deea; background: #fff; border-radius: 6px; cursor: pointer; padding: 1px 6px; font-size: 13px; }
+.feedback button.on { background: #e7efff; border-color: #5279bd; }

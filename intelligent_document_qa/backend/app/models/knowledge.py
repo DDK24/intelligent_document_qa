@@ -3,9 +3,9 @@ from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
-    BigInteger, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func,
+    BigInteger, Computed, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.config import settings
@@ -68,6 +68,7 @@ class DocumentChunk(Base):
             postgresql_with={"m": 16, "ef_construction": 64},
             postgresql_ops={"embedding": "vector_cosine_ops"},
         ),
+        Index("ix_document_chunks_search_tsv", "search_tsv", postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -81,4 +82,9 @@ class DocumentChunk(Base):
     # 例如 {"page_end": 3, "heading": "第二章 系统设计"}
     meta: Mapped[dict | None] = mapped_column("metadata", JSONB, nullable=True)
     embedding = mapped_column(Vector(settings.embedding_dim), nullable=False)
+    # 关键词检索：app/ai/tokenize.py 生成的 ASCII 词元；search_tsv 由数据库自动生成
+    search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    search_tsv = mapped_column(
+        TSVECTOR, Computed("to_tsvector('simple', coalesce(search_text, ''))", persisted=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

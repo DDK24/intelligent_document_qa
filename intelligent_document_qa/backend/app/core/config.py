@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     upload_dir: str = "./storage/uploads"
     max_upload_mb: int = 20
 
+    # ---- 阶段五：检索增强 ----
+    retrieval_mode: str = "hybrid"      # vector | keyword | hybrid
+    hybrid_candidates: int = 20         # 向量/关键词各取多少候选参与融合
+    keyword_min_coverage: float = 0.3   # 关键词命中需覆盖的查询词比例，过滤“只撞上常见字”的噪声
+    rrf_k: int = 60
+    reranker: str = "none"              # none | cross_encoder（需安装 sentence-transformers）
+    reranker_model: str = "BAAI/bge-reranker-base"
+
     # ---- 阶段四：RAG 与模型 ----
     retrieval_top_k: int = 5
     similarity_threshold: float = 0.30  # 余弦相似度下限，依 Embedding 模型而异，可按实验调整

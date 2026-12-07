@@ -3,6 +3,7 @@ import { useAuth } from "./auth/AuthContext";
 import { useHashRoute } from "./hooks/useHashRoute";
 import ChatPage from "./pages/ChatPage";
 import ModelsPage from "./pages/ModelsPage";
+import AdminPage from "./pages/AdminPage";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import DocumentsPage from "./pages/DocumentsPage";
@@ -43,7 +44,9 @@ export default function App() {
           ? { ...item, element: <ChatPage /> }
           : item.path === "/models"
             ? { ...item, element: <ModelsPage /> }
-            : item,
+            : item.path === "/admin"
+              ? { ...item, element: <AdminPage /> }
+              : item,
   );
   const items = nav.filter((item) => !item.adminOnly || user.role === "admin");
   const active = items.find((item) => path === item.path || path.startsWith(item.path + "/")) ?? items[0];

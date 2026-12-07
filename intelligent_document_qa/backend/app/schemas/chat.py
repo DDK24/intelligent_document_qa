@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -10,6 +11,7 @@ class ChatRequest(BaseModel):
     conversation_id: uuid.UUID | None = None
     top_k: int | None = Field(None, ge=1, le=20)
     threshold: float | None = Field(None, ge=-1.0, le=1.0)
+    mode: Literal["vector", "keyword", "hybrid"] | None = None
 
     @field_validator("question")
     @classmethod
@@ -85,6 +87,7 @@ class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     top_k: int | None = Field(None, ge=1, le=50)
     threshold: float | None = Field(None, ge=-1.0, le=1.0)
+    mode: Literal["vector", "keyword", "hybrid"] | None = None
 
 
 class SearchHit(BaseModel):
@@ -94,6 +97,8 @@ class SearchHit(BaseModel):
     page_number: int | None
     heading: str | None
     score: float
+    vector_score: float | None = None
+    keyword_score: float | None = None
     content: str
 
 
@@ -136,3 +141,14 @@ class ModelConfigOut(BaseModel):
     temperature: float
     max_tokens: int | None
     is_active: bool
+
+
+class FeedbackIn(BaseModel):
+    rating: Literal[1, -1]
+    comment: str | None = Field(None, max_length=1000)
+
+
+class FeedbackOut(BaseModel):
+    message_id: uuid.UUID
+    rating: int
+    comment: str | None

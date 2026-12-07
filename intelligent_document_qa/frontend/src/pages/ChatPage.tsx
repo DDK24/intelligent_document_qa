@@ -43,6 +43,8 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState("");
+  const [rated, setRated] = useState<Record<string, number>>({});
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -79,6 +81,15 @@ export default function ChatPage() {
     }
   }
 
+  async function rate(messageId: string, rating: 1 | -1) {
+    try {
+      await api(`/api/messages/${messageId}/feedback`, { body: { rating } });
+      setRated((r) => ({ ...r, [messageId]: rating }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "提交失败");
+    }
+  }
+
   async function removeConv(id: string) {
     if (!window.confirm("确定删除这个会话？")) return;
     await api(`/api/conversations/${id}`, { method: "DELETE" }).catch(() => undefined);
@@ -106,7 +117,7 @@ export default function ChatPage() {
     try {
       await postStream(
         "/api/chat/stream",
-        { knowledge_base_id: kbId, question, conversation_id: convId },
+        { knowledge_base_id: kbId, question, conversation_id: convId, mode: mode || null },
         (event, data) => {
           if (event === "meta") setConvId(String(data.conversation_id));
           else if (event === "sources") patch((m) => ({ ...m, sources: data.sources as ChatSource[] }));
@@ -140,6 +151,12 @@ export default function ChatPage() {
           {kbs.length === 0 && <option value="">请先创建知识库</option>}
           {kbs.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
         </select>
+        <select value={mode} onChange={(e) => setMode(e.target.value)} title="检索方式">
+          <option value="">检索：默认（混合）</option>
+          <option value="hybrid">混合检索</option>
+          <option value="vector">仅向量检索</option>
+          <option value="keyword">仅关键词检索</option>
+        </select>
         <button className="btn block" onClick={() => { setConvId(null); setMessages([]); setError(""); }}>＋ 新对话</button>
         <div className="conv-list">
           {convs.map((c) => (
@@ -165,6 +182,12 @@ export default function ChatPage() {
                 <small className="muted">
                   {m.model_name}
                   {m.meta?.total_ms !== undefined && ` · ${(m.meta.total_ms / 1000).toFixed(1)}s`}
+                  {m.id && (
+                    <span className="feedback">
+                      <button className={rated[m.id] === 1 ? "on" : ""} onClick={() => rate(m.id as string, 1)} title="有帮助">👍</button>
+                      <button className={rated[m.id] === -1 ? "on" : ""} onClick={() => rate(m.id as string, -1)} title="没帮助">👎</button>
+                    </span>
+                  )}
                 </small>
               )}
             </div>

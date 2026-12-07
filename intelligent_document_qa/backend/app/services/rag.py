@@ -72,11 +72,11 @@ def _save_assistant(db: Session, conv_id: uuid.UUID, content: str, status: str,
 
 def chat_events(user_id: uuid.UUID, kb_id: uuid.UUID, question: str,
                 conversation_id: uuid.UUID | None, top_k: int | None,
-                threshold: float | None) -> Iterator[dict]:
+                threshold: float | None, mode: str | None = None) -> Iterator[dict]:
     top_k = top_k or settings.retrieval_top_k
     threshold = settings.similarity_threshold if threshold is None else threshold
     started = time.perf_counter()
-    meta: dict = {"top_k": top_k, "threshold": threshold}
+    meta: dict = {"top_k": top_k, "threshold": threshold, "mode": mode or settings.retrieval_mode}
 
     with SessionLocal() as db:
         conv = db.get(Conversation, conversation_id) if conversation_id else None
@@ -102,7 +102,7 @@ def chat_events(user_id: uuid.UUID, kb_id: uuid.UUID, question: str,
 
             t = time.perf_counter()
             try:
-                hits = retrieve(db, user_id, [kb_id], _retrieval_query(question, history), top_k, threshold)
+                hits = retrieve(db, user_id, [kb_id], _retrieval_query(question, history), top_k, threshold, mode)
             except EmbeddingError as exc:
                 yield fail(f"检索失败：{exc}")
                 return
