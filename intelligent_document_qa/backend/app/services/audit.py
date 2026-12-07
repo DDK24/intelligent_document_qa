@@ -1,4 +1,5 @@
 import logging
+import uuid
 
 from fastapi import Request
 from sqlalchemy.orm import Session
@@ -29,6 +30,7 @@ def log_action(
     *,
     user: User | None = None,
     username: str | None = None,
+    user_id: uuid.UUID | None = None,
     resource_type: str | None = None,
     resource_id: str | None = None,
     success: bool = True,
@@ -39,7 +41,7 @@ def log_action(
     try:
         db.add(
             OperationLog(
-                user_id=user.id if user else None,
+                user_id=user.id if user else user_id,
                 username=(user.username if user else username),
                 action=action,
                 resource_type=resource_type,

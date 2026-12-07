@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import logging
 
-from app.api import admin, auth, documents, knowledge_bases
+from app.api import admin, auth, chat, documents, knowledge_bases, models
 from app.core.config import settings
 from app.db import check_database, check_pgvector
 
@@ -28,7 +28,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.3.0",
+    version="0.4.0",
     description="智能文档管理与知识问答系统 API",
     lifespan=lifespan,
 )
@@ -44,6 +44,8 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(knowledge_bases.router)
 app.include_router(documents.router)
+app.include_router(models.router)
+app.include_router(chat.router)
 app.include_router(admin.router)
 
 

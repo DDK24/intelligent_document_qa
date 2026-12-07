@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { useAuth } from "./auth/AuthContext";
 import { useHashRoute } from "./hooks/useHashRoute";
+import ChatPage from "./pages/ChatPage";
+import ModelsPage from "./pages/ModelsPage";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import DocumentsPage from "./pages/DocumentsPage";
@@ -37,7 +39,11 @@ export default function App() {
       ? { ...item, element: <KnowledgePage onOpenDocs={(id) => navigate(`/documents/${id}`)} /> }
       : item.path === "/documents"
         ? { ...item, element: <DocumentsPage key={docKb ?? "none"} initialKb={docKb} /> }
-        : item,
+        : item.path === "/chat"
+          ? { ...item, element: <ChatPage /> }
+          : item.path === "/models"
+            ? { ...item, element: <ModelsPage /> }
+            : item,
   );
   const items = nav.filter((item) => !item.adminOnly || user.role === "admin");
   const active = items.find((item) => path === item.path || path.startsWith(item.path + "/")) ?? items[0];

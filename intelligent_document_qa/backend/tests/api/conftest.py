@@ -19,9 +19,10 @@ os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789"
 os.environ["LOGIN_MAX_FAILURES"] = "5"
 # 测试使用离线哈希向量 + 同步入库，不依赖 Ollama
 os.environ["EMBEDDING_PROVIDER"] = "hash"
-os.environ["EMBEDDING_DIM"] = "64"
+os.environ["EMBEDDING_DIM"] = "256"
 os.environ["EMBEDDING_MODEL"] = "hash"
 os.environ["INGEST_INLINE"] = "true"
+os.environ["LLM_PROVIDER"] = "fake"  # 问答测试使用摘录式假模型
 os.environ["CHUNK_SIZE"] = "200"
 os.environ["CHUNK_OVERLAP"] = "30"
 

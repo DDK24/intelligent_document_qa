@@ -61,3 +61,56 @@ export interface ChunkItem {
   has_embedding: boolean;
   embedding_dim: number | null;
 }
+
+export interface ChatSource {
+  rank: number;
+  chunk_id: string | null;
+  document_id: string | null;
+  filename: string;
+  page_number: number | null;
+  relevance_score: number;
+  snippet: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  status: "ok" | "error" | "stopped";
+  model_name: string | null;
+  meta: Record<string, number> | null;
+  created_at: string;
+  sources: ChatSource[];
+}
+
+export interface Conversation {
+  id: string;
+  knowledge_base_id: string | null;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetail extends Conversation {
+  messages: ChatMessage[];
+}
+
+export interface ModelConfig {
+  id: string;
+  name: string;
+  provider: "openai" | "ollama" | "fake";
+  base_url: string | null;
+  model_name: string;
+  has_api_key: boolean;
+  api_key_masked: string | null;
+  temperature: number;
+  max_tokens: number | null;
+  is_active: boolean;
+}
+
+export interface ActiveModel {
+  source: "database" | "environment";
+  name: string;
+  provider: string;
+  model: string | null;
+}

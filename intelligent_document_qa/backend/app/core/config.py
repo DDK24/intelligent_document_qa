@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     upload_dir: str = "./storage/uploads"
     max_upload_mb: int = 20
 
+    # ---- 阶段四：RAG 与模型 ----
+    retrieval_top_k: int = 5
+    similarity_threshold: float = 0.30  # 余弦相似度下限，依 Embedding 模型而异，可按实验调整
+    history_turns: int = 6
+    max_context_chars: int = 6000
+    llm_temperature: float = 0.2
+    llm_timeout_seconds: float = 120.0
+
     # ---- 阶段三：文档处理 ----
     chunk_size: int = 500
     chunk_overlap: int = 80

@@ -1,7 +1,10 @@
 from datetime import datetime
 import uuid
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Identity, String, func, true
+from sqlalchemy import (
+    BigInteger, Boolean, DateTime, Float, ForeignKey, Identity, Index, Integer, String, Text, false, func,
+    text, true,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,4 +29,27 @@ class OperationLog(Base):
     ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+
+class ModelConfig(Base):
+    """服务端对话模型配置（由管理员维护，同一时间最多一个启用）。API Key 加密存储。"""
+
+    __tablename__ = "model_configs"
+    __table_args__ = (
+        Index("uq_model_configs_active", "is_active", unique=True, postgresql_where=text("is_active")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(100))
+    provider: Mapped[str] = mapped_column(String(20))  # openai / ollama / fake
+    base_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    model_name: Mapped[str] = mapped_column(String(200))
+    api_key_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    temperature: Mapped[float] = mapped_column(Float, default=0.2, server_default="0.2")
+    max_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

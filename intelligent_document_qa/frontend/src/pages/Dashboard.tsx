@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { KnowledgeBaseWithCounts } from "../api/types";
+import type { ActiveModel, KnowledgeBaseWithCounts } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 
 interface DbHealth {
@@ -15,9 +15,11 @@ export default function Dashboard() {
   const [backendOk, setBackendOk] = useState<boolean | null>(null);
   const [db, setDb] = useState<DbHealth | null>(null);
   const [kbs, setKbs] = useState<KnowledgeBaseWithCounts[] | null>(null);
+  const [model, setModel] = useState<ActiveModel | null>(null);
 
   useEffect(() => {
     api<KnowledgeBaseWithCounts[]>("/api/knowledge-bases").then(setKbs).catch(() => setKbs([]));
+    api<ActiveModel>("/api/models/active").then(setModel).catch(() => undefined);
     fetch("/health")
       .then((r) => setBackendOk(r.ok))
       .catch(() => setBackendOk(false));
@@ -50,8 +52,8 @@ export default function Dashboard() {
       <section className="cards">
         <article className="card"><span>知识库</span><strong>{kbs ? kbs.length : "—"}</strong><small>我的知识库</small></article>
         <article className="card"><span>文档总数</span><strong>{kbs ? kbs.reduce((n, k) => n + k.document_count, 0) : "—"}</strong><small>全部知识库</small></article>
-        <article className="card"><span>问答次数</span><strong>—</strong><small>阶段四接入</small></article>
-        <article className="card"><span>模型服务</span><strong>待配置</strong><small>在线 API / Ollama</small></article>
+        <article className="card"><span>问答次数</span><strong>—</strong><small>阶段五接入</small></article>
+        <article className="card"><span>模型服务</span><strong>{model?.model ?? "待配置"}</strong><small>{model ? model.provider : "在线 API / Ollama"}</small></article>
       </section>
 
       <section className="panel">

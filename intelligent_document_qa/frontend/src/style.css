@@ -85,3 +85,27 @@ th { color: #71809b; font-weight: 600; border-top: none; }
 .chunk { border: 1px solid #e8edf5; border-radius: 10px; margin-bottom: 10px; }
 .chunk-head { background: #f4f7fc; padding: 7px 12px; font-size: 12px; color: #71809b; border-radius: 10px 10px 0 0; }
 .chunk-body { padding: 10px 12px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+
+/* ===== 阶段四：问答与模型设置 ===== */
+.chat-layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; height: calc(100vh - 84px); }
+.chat-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.conv-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.conv { display: flex; justify-content: space-between; gap: 6px; padding: 8px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.conv span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.conv:hover, .conv.active { background: #eaf0fb; }
+.chat-main { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.msg { display: flex; flex-direction: column; gap: 6px; max-width: 82%; }
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.bubble { padding: 11px 15px; border-radius: 14px; line-height: 1.75; font-size: 14px; white-space: pre-wrap; word-break: break-word; background: #f1f4fa; }
+.msg.user .bubble { background: #234c83; color: #fff; }
+.composer { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid #eef1f6; align-items: flex-end; }
+.composer textarea { flex: 1; resize: none; }
+.chat-main > .form-error { margin: 0 20px 10px; }
+.sources { font-size: 12px; }
+.source { border: 1px solid #e8edf5; border-radius: 8px; margin-top: 6px; background: #fff; }
+.source-head { background: #f4f7fc; padding: 5px 10px; color: #44516a; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; gap: 8px; }
+.source-head .score { color: #8994a6; }
+.source-body { padding: 8px 10px; line-height: 1.6; color: #44516a; white-space: pre-wrap; }
+.small-text { font-size: 12px; }
+@media (max-width: 850px) { .chat-layout { grid-template-columns: 1fr; height: auto; } .chat-main { min-height: 70vh; } }
