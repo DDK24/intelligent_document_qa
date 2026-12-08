@@ -6,7 +6,7 @@
 - 前端：React + TypeScript + Vite
 - 后端：FastAPI
 - 数据库：PostgreSQL + pgvector
-- 模型接入规划：OpenAI-compatible API / Ollama
+- 模型接入：支持 OpenAI-compatible API、Ollama 与 fake 演示 Provider；Embedding 支持 Ollama、OpenAI-compatible API、sentence-transformers 与 hash 演示模式
 
 ## 环境要求
 - Windows 10/11
@@ -79,4 +79,4 @@ ollama pull qwen2.5:7b
 - 不要把真实 API Key 提交到 Git。
 - `.env` 已加入 `.gitignore`。
 - 当前数据库密码仅用于本地开发，正式部署前必须更换。
-- 文档上传与 RAG 功能将在阶段三、四加入。
+- 文档上传、解析、知识库检索与 RAG 问答已在阶段三、四实现；阶段五加入混合检索、统计、管理后台与回答反馈。当前仍需按 `docs/CURRENT_STATUS.md` 完成真实环境验证。
