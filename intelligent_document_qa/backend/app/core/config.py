@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     # ---- 阶段一已有配置（保持不变） ----
     app_name: str = "Intelligent Document QA"
     app_env: str = "development"
-    secret_key: str = "development-only-change-me"
+    secret_key: str = "development-only-change-me-32-bytes-minimum"
     database_url: str = "postgresql+psycopg://app:change_this_password@localhost:5432/intelligent_qa"
     llm_provider: str = "ollama"
     openai_base_url: str | None = None

@@ -43,7 +43,7 @@ class JwtTests(unittest.TestCase):
         token = security.create_access_token("user-1", 0)
         with self.assertRaises(jwt.PyJWTError):
             security.decode_access_token(token[:-2] + ("AA" if token[-2:] != "AA" else "BB"))
-        forged = jwt.encode({"sub": "user-1", "exp": time.time() + 600}, "another-key", algorithm="HS256")
+        forged = jwt.encode({"sub": "user-1", "exp": time.time() + 600}, "another-key-for-jwt-unit-test-32bytes", algorithm="HS256")
         with self.assertRaises(jwt.InvalidSignatureError):
             security.decode_access_token(forged)
 

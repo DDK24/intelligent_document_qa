@@ -71,7 +71,7 @@
 - 环境：Python 3.13.5、Node.js 22.16.0、npm 10.9.2；当前执行环境没有 Docker、PostgreSQL 客户端或 PostgreSQL 服务。
 - `python -m compileall -q app scripts tests`：通过。
 - `python -m unittest discover -s tests/unit -t .`：80 项通过（0.707 秒）。本次执行环境使用已安装的实际 Python 包；但 Python 版本为 3.13.5，并非项目目标环境 3.11/3.12，因此仍需在目标环境复验。
-- 测试过程中 PyJWT 对短密钥给出 `InsecureKeyLengthWarning`；警告来自单元测试所用密钥（包括开发默认密钥与测试中的 `another-key`），不影响本次测试通过，但应在后续测试整理中改用至少 32 字节的 HS256 测试密钥。
+- 初次复测发现 PyJWT 对短密钥给出 `InsecureKeyLengthWarning`。已在后续提交中将开发默认密钥占位值和错误签名测试密钥调整为至少 32 字节；调整后再次运行 80 项单元测试，全部通过且不再出现该警告。
 - `npm install --no-audit --no-fund` 未能在当前执行环境完成（命令超时）；`npm install --offline` 明确失败，原因是 npm 缓存没有 `@types/react` 元数据/包。故前端构建仍未验证，不能将其记为代码构建失败。
 - Docker/PostgreSQL 不可用，因此本次没有执行 Alembic 在线迁移或 API 测试，也没有连接真实模型。
 
