@@ -77,6 +77,19 @@
 
 以上是本次独立执行记录，不替代 Windows 目标环境中的完整验收。
 
+## 7. 2026-12-08 后续验证补充
+
+详见 `docs/VALIDATION_LOG.md`。在当前独立工作副本中再次执行：
+
+- `python -m compileall -q app scripts tests`：通过。
+- `python -m unittest discover -s tests/unit -t . -v`：80 项通过。
+- `python -m pytest tests/unit -q`：80 项通过。
+- Alembic `0001`–`0004` 的 revision 链静态检查连续；未连接数据库，未执行迁移。
+- 当前容器没有 Docker、`psql`、`psycopg`、`pgvector`；61 个 API 测试未执行。
+- `npm install --no-audit --no-fund` 超时，未生成 `node_modules` 或 lockfile；前端构建仍未验证。
+
+本轮环境为 Python 3.13.5，不能替代目标 Python 3.11/3.12 环境验收。
+
 ## 7. 已知问题与风险
 
 - **验证风险**：上面第 5 节的内容很可能含有只有真实环境才暴露的错误（尤其是 SQL 方言细节、迁移与模型是否一致、前端类型）。建议先跑通再进入第六阶段。
