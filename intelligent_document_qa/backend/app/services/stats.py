@@ -2,9 +2,10 @@
 import datetime as dt
 import uuid
 
-from sqlalchemy import Float, cast, func, literal_column, select
+from sqlalchemy import Float, bindparam, cast, func, literal_column, select, text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.chat import Conversation, Message, MessageFeedback
 from app.models.knowledge import Document, DocumentChunk, KnowledgeBase
 from app.models.system import OperationLog
@@ -13,19 +14,35 @@ from app.models.user import User
 DAYS = 7
 
 
+def _stats_tz(db: Session) -> str:
+    """校验配置的时区名是否被数据库识别，不可用时回退到 UTC。"""
+    name = settings.stats_timezone
+    try:
+        if db.scalar(text("SELECT 1 FROM pg_timezone_names WHERE name = :tz LIMIT 1"), {"tz": name}):
+            return name
+    except Exception:  # noqa: BLE001  视图不可用等情况下回退
+        pass
+    return "UTC"
+
+
 def _daily_series(db: Session, stmt_builder) -> list[dict]:
-    """最近 DAYS 天（含今天）每天的计数，缺失的日期补 0。"""
-    today = dt.datetime.now(dt.timezone.utc).date()
+    """最近 DAYS 天（含今天）每天的计数，缺失的日期补 0。
+
+    日期切分与「今天」的判定都交给数据库按配置时区换算。早期实现用 date_trunc
+    （按会话时区截断）后再转 UTC，跨时区会把当天数据算到前一天。
+    时区参数使用同名绑定参数，保证 SELECT 与 GROUP BY 中是同一个表达式。
+    """
+    tz = bindparam("stats_tz", _stats_tz(db))
+    today = db.scalar(select(func.date_trunc(literal_column("'day'"), func.timezone(tz, func.now())))).date()
     start = today - dt.timedelta(days=DAYS - 1)
-    start_dt = dt.datetime.combine(start, dt.time.min, tzinfo=dt.timezone.utc)
-    # 用字面量而非绑定参数：服务端绑定下 SELECT 与 GROUP BY 中的参数编号不同会被 PostgreSQL 视为不同表达式
-    day = func.date_trunc(literal_column("'day'"), stmt_builder.created_at)
+    day = func.date_trunc(literal_column("'day'"), func.timezone(tz, stmt_builder.created_at))
+    start_dt = dt.datetime.combine(start, dt.time.min)  # 交给数据库按该时区解释为绝对时刻
     rows = db.execute(
         select(day.label("d"), func.count().label("n"))
-        .where(stmt_builder.created_at >= start_dt, *stmt_builder.where)
+        .where(stmt_builder.created_at >= func.timezone(tz, start_dt), *stmt_builder.where)
         .group_by(day).order_by(day)
     ).all()
-    counts = {r.d.astimezone(dt.timezone.utc).date(): r.n for r in rows}
+    counts = {r.d.date(): r.n for r in rows}
     return [{"date": (start + dt.timedelta(days=i)).isoformat(),
              "count": counts.get(start + dt.timedelta(days=i), 0)} for i in range(DAYS)]
 

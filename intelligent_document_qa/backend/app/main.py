@@ -1,13 +1,19 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 import logging
 
 from app.api import admin, auth, chat, documents, knowledge_bases, models, stats
+from app.api.deps import require_admin
 from app.core.config import settings
+from app.core.ratelimit import RequestLimiter
 from app.db import check_database, check_pgvector
+from app.models.user import User
+
+# 强制刷新会真实调用向量化与对话模型（计费），按用户限频
+_health_refresh_limiter = RequestLimiter(max_requests=3, window_seconds=60)
 
 
 @asynccontextmanager
@@ -70,8 +76,17 @@ def database_health():
 
 
 @app.get("/health/system")
-def system_health_endpoint(refresh: bool = False):
-    """各依赖服务的健康状态（供设置页「运行状态」展示，不包含任何密钥）。"""
+def system_health_endpoint(refresh: bool = False, user: User = Depends(require_admin)):
+    """各依赖服务的健康状态（仅管理员可见，不包含任何密钥）。
+
+    会暴露数据库版本、模型名称、磁盘空间等信息，并可能触发真实的模型调用，
+    因此必须鉴权；refresh 会跳过缓存重新探测，按用户限频。
+    """
     from app.services.health import system_health
 
+    if refresh and not _health_refresh_limiter.allow(str(user.id)):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="刷新过于频繁，请稍后再试",
+        )
     return system_health(refresh=refresh)

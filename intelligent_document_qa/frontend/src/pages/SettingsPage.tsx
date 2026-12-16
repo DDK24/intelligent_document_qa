@@ -149,11 +149,12 @@ function HealthTab() {
 export default function SettingsPage({ initialTab }: { initialTab?: SettingsTab }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const isAllowed = (t?: SettingsTab): t is SettingsTab => !!t && ((t !== "models" && t !== "admin") || isAdmin);
+  // 运行状态会展示数据库版本、模型名称等信息，后端已限制为管理员；前端同步只对管理员开放入口
+  const isAllowed = (t?: SettingsTab): t is SettingsTab => !!t && (t === "account" || isAdmin);
   const [tab, setTab] = useState<SettingsTab>(isAllowed(initialTab) ? initialTab : "account");
 
-  const tabs: [SettingsTab, string][] = [["account", "账号与安全"], ["health", "运行状态"]];
-  if (isAdmin) tabs.push(["models", "模型设置"], ["admin", "系统管理"]);
+  const tabs: [SettingsTab, string][] = [["account", "账号与安全"]];
+  if (isAdmin) tabs.push(["health", "运行状态"], ["models", "模型设置"], ["admin", "系统管理"]);
 
   return (
     <>
@@ -161,7 +162,7 @@ export default function SettingsPage({ initialTab }: { initialTab?: SettingsTab 
         <div>
           <div className="eyebrow">SETTINGS</div>
           <h1>设置</h1>
-          <p>账号安全与系统运行状态；管理员还可以在这里配置模型与管理系统。</p>
+          <p>账号安全；管理员还可以查看运行状态、配置模型与管理系统。</p>
         </div>
       </header>
       <div className="tabs">
@@ -170,7 +171,7 @@ export default function SettingsPage({ initialTab }: { initialTab?: SettingsTab 
         ))}
       </div>
       {tab === "account" && <AccountTab />}
-      {tab === "health" && <HealthTab />}
+      {tab === "health" && isAdmin && <HealthTab />}
       {tab === "models" && isAdmin && <ModelsPage embedded />}
       {tab === "admin" && isAdmin && <AdminPage embedded />}
     </>

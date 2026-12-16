@@ -39,6 +39,23 @@ def query_terms(query: str, limit: int = 40) -> list[str]:
     return list(seen)
 
 
+# 常见虚词、疑问词与连接词字符。二元组只要含其中之一，多半是跨词噪声
+# （例如「语和」「和专」「有什」「么区」），参与覆盖率计算只会稀释命中率。
+# 这些词元仍然进入 tsquery，不影响候选召回，只在覆盖率分母中被剔除。
+_NOISE_CHARS = frozenset(
+    "的了吗呢吧啊和与或及是把被让给请什怎么哪几多少我你他她它这那就都而却又还再才已有不没也很最更"
+)
+
+
+def effective_terms(terms: list[str]) -> list[str]:
+    """用于覆盖率计算的「有效词元」：剔除含虚词字符的中文二元组。
+
+    全部被剔除时回退到原词元，避免把查询变成空集。
+    """
+    kept = [t for t in terms if t.isascii() or not any(c in _NOISE_CHARS for c in t)]
+    return kept or list(terms)
+
+
 def to_tsquery_string(terms: list[str]) -> str:
     """OR 连接的 tsquery 文本；词元已是纯 ASCII 字母数字，无需转义。"""
     return " | ".join(encode_token(t) for t in terms)

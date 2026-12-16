@@ -103,3 +103,23 @@ def test_hybrid_isolation(client, make_user):
     kb_b = make_kb(client, b, "b")
     assert search(client, b, kb_b, "错误码 ERR-40417", mode="hybrid", threshold=-1) == []
     assert search(client, b, kb_b, "错误码 ERR-40417", mode="keyword") == []
+
+
+FILENAME_ONLY_DOC = "本文件正文介绍端侧神经网络结构，正文里不出现标题里的词。\n" * 3
+
+
+def test_keyword_mode_matches_filename(client, make_user):
+    """用户常用文件名指代文档，正文不含该词时也必须能被召回。"""
+    h = make_user("h9")
+    kb = make_kb(client, h)
+    assert upload(client, h, kb, "专利.txt", FILENAME_ONLY_DOC).status_code == 201
+    hits = search(client, h, kb, "我的专利", mode="keyword")
+    assert hits and hits[0]["filename"] == "专利.txt"
+    assert hits[0]["keyword_score"] == 1.0
+
+
+def test_keyword_mode_still_rejects_unrelated_query(client, make_user):
+    h = make_user("h10")
+    kb = make_kb(client, h)
+    assert upload(client, h, kb, "专利.txt", FILENAME_ONLY_DOC).status_code == 201
+    assert search(client, h, kb, "财务报表", mode="keyword") == []

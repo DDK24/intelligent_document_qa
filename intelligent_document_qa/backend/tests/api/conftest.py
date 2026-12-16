@@ -4,6 +4,7 @@
 库名必须以 _test 结尾。
 """
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -69,6 +70,29 @@ def _clean_tables(_migrated_database):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _clean_uploads(_migrated_database):
+    """每个用例开始前清空上传目录。
+
+    否则前序用例留下的文件会让「失败上传不留文件」「删除知识库后目录为空」这类断言误报。
+    """
+    from app.core.config import settings
+
+    root = settings.upload_path
+    shutil.rmtree(root, ignore_errors=True)
+    root.mkdir(parents=True, exist_ok=True)
+    yield
+
+
+def _valid_username(name: str) -> str:
+    """注册规则要求用户名 3-32 位，而部分用例沿用了 2 字符用户名（如 c1、u1）。
+
+    统一在夹具里补齐为合法用户名，避免整批用例在第一个断言处就失败；
+    直接调用 register() 的用例不受影响（它们要验证的正是非法用户名被拒绝）。
+    """
+    return name if len(name) >= 3 else f"user_{name}"
+
+
 @pytest.fixture()
 def client():
     from fastapi.testclient import TestClient
@@ -95,6 +119,7 @@ def login_headers(client, username: str, password: str = "Passw0rd123") -> dict:
 def make_user(client):
     """创建并登录用户，返回认证头。"""
     def _make(username: str, password: str = "Passw0rd123", email: str | None = None) -> dict:
+        username = _valid_username(username)
         r = register(client, username, password, email)
         assert r.status_code == 201, r.text
         return login_headers(client, username, password)
@@ -108,6 +133,7 @@ def make_admin(client):
     from app.models.user import User
 
     def _make(username: str = "admin", password: str = "Passw0rd123") -> dict:
+        username = _valid_username(username)
         r = register(client, username, password)
         assert r.status_code == 201, r.text
         with SessionLocal() as db:

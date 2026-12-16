@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     rrf_k: int = 60
     reranker: str = "none"              # none | cross_encoder（需安装 sentence-transformers）
     reranker_model: str = "BAAI/bge-reranker-base"
+    # 统计「近 N 天」按该时区归并。必须与展示口径一致，否则跨时区会出现「今天的数据算到昨天」。
+    # 由数据库按该时区换算，Python 端不依赖 tzdata。
+    stats_timezone: str = "Asia/Shanghai"
 
     # ---- 阶段四：RAG 与模型 ----
     retrieval_top_k: int = 5

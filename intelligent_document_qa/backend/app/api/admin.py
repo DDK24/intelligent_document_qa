@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
@@ -16,7 +17,8 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 class UserPatch(BaseModel):
-    role: str | None = None
+    # 用 Literal 让非法角色在参数校验阶段就被拒绝（422），与其他字段的校验口径一致
+    role: Literal["user", "admin"] | None = None
     is_active: bool | None = None
     new_password: str | None = None
 
@@ -63,8 +65,6 @@ def patch_user(
                             detail="不能禁用自己或取消自己的管理员身份")
     changed: dict = {}
     if payload.role is not None:
-        if payload.role not in ("user", "admin"):
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="角色只能是 user 或 admin")
         target.role = payload.role
         changed["role"] = payload.role
     if payload.is_active is not None:

@@ -1,7 +1,15 @@
 import unittest
 
 from app.ai.fusion import rrf_fuse
-from app.ai.tokenize import coverage, encode_token, query_terms, search_text_for, to_tsquery_string, tokenize
+from app.ai.tokenize import (
+    coverage,
+    effective_terms,
+    encode_token,
+    query_terms,
+    search_text_for,
+    to_tsquery_string,
+    tokenize,
+)
 
 
 class TokenizeTests(unittest.TestCase):
@@ -39,6 +47,24 @@ class TokenizeTests(unittest.TestCase):
         self.assertAlmostEqual(coverage(terms, "只讲向量"), 1 / 3)
         self.assertEqual(coverage(terms, "完全无关的天气内容"), 0.0)
         self.assertEqual(coverage([], "任何"), 0.0)
+
+    def test_effective_terms_drops_cross_word_bigrams(self):
+        # 「语和」「和专」「有什」「么区」都是跨词噪声，参与覆盖率只会稀释命中率
+        terms = query_terms("织语和专利有什么区别")
+        self.assertEqual(effective_terms(terms), ["织语", "专利", "区别"])
+
+    def test_effective_terms_keeps_ascii_and_real_words(self):
+        self.assertEqual(effective_terms(query_terms("错误码 ERR-40417")),
+                         ["错误", "误码", "err", "40417"])
+
+    def test_effective_terms_falls_back_when_all_dropped(self):
+        terms = query_terms("这是什么")
+        self.assertEqual(effective_terms(terms), terms)  # 全部被剔除时回退，避免空集
+
+    def test_coverage_counts_filename_tokens(self):
+        # 文件名参与覆盖率：指代文件名的问题不应因为正文没这个词而被阈值过滤
+        terms = effective_terms(query_terms("我的专利"))
+        self.assertEqual(coverage(terms, "专利.txt\n正文与标题无关"), 1.0)
 
 
 class RrfTests(unittest.TestCase):

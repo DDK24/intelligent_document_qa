@@ -81,7 +81,8 @@ def process_document(document_id: uuid.UUID) -> None:
                               "source": "ocr" if c.ocr else "text",
                               "ocr_confidence": c.ocr_confidence},
                         embedding=vec,
-                        search_text=search_text_for(c.content),
+                        # 文件名一并写入检索文本：用户常用文件名指代文档（「我的专利」「那份合同」）
+                        search_text=search_text_for(f"{doc.filename}\n{c.content}"),
                     )
                     for c, vec in zip(chunks[start:start + 500], vectors[start:start + 500])
                 )

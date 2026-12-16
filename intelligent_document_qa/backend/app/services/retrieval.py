@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.ai.embeddings import get_embedding_provider
 from app.ai.fusion import rrf_fuse
 from app.ai.rerank import get_reranker
-from app.ai.tokenize import coverage, query_terms, to_tsquery_string
+from app.ai.tokenize import coverage, effective_terms, query_terms, to_tsquery_string
 from app.core.config import settings
 from app.models.knowledge import Document, DocumentChunk, KnowledgeBase
 
@@ -57,10 +57,15 @@ def vector_search(db: Session, user_id: uuid.UUID, kb_ids: list[uuid.UUID],
 
 def keyword_search(db: Session, user_id: uuid.UUID, kb_ids: list[uuid.UUID],
                    query: str, top_k: int) -> list[RetrievedChunk]:
-    """全文检索候选 + 查询词覆盖率过滤。覆盖率低于阈值的结果多半只是撞上了常见字词。"""
+    """全文检索候选 + 查询词覆盖率过滤。覆盖率低于阈值的结果多半只是撞上了常见字词。
+
+    覆盖率在「文件名 + 正文」上计算，并只统计有效词元（剔除跨词二元组噪声），
+    否则指代文件名的问题（如「我的专利」）与短查询都会被阈值误杀。
+    """
     terms = query_terms(query)
     if not terms:
         return []
+    scored = effective_terms(terms)
     tsq = func.to_tsquery("simple", to_tsquery_string(terms))
     rank = func.ts_rank_cd(DocumentChunk.search_tsv, tsq)
     rows = db.execute(
@@ -71,7 +76,7 @@ def keyword_search(db: Session, user_id: uuid.UUID, kb_ids: list[uuid.UUID],
     ).all()
     results = []
     for r in rows:
-        cov = coverage(terms, r.content)
+        cov = coverage(scored, f"{r.filename}\n{r.content}")
         if cov >= settings.keyword_min_coverage:
             results.append(_row_to_chunk(r, cov, keyword_score=cov))
     return results
