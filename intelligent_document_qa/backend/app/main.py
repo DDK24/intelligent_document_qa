@@ -67,3 +67,11 @@ def database_health():
         return {"status": "ok", "database": "connected", "pgvector": check_pgvector()}
     except Exception as exc:
         return {"status": "error", "detail": str(exc)}
+
+
+@app.get("/health/system")
+def system_health_endpoint(refresh: bool = False):
+    """各依赖服务的健康状态（供设置页「运行状态」展示，不包含任何密钥）。"""
+    from app.services.health import system_health
+
+    return system_health(refresh=refresh)

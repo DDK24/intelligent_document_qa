@@ -94,14 +94,16 @@ export default function DocumentsPage({ initialKb }: { initialKb?: string }) {
   return (
     <>
       <header className="topbar">
-        <div><div className="eyebrow">DOCUMENTS</div><h1>文档管理</h1><p>支持 PDF、DOCX、TXT、Markdown，单文件不超过服务端限制。</p></div>
+        <div><div className="eyebrow">DOCUMENTS</div><h1>文档管理</h1><p>支持 PDF、Word（doc/docx）、Excel（xls/xlsx）、PPT（ppt/pptx）、TXT、Markdown、CSV、JSON、HTML，以及图片（PNG/JPG 等，自动 OCR 识别）。单文件不超过服务端限制。</p></div>
       </header>
       <section className="panel toolbar">
         <select value={kbId} onChange={(e) => setKbId(e.target.value)}>
           {kbs.length === 0 && <option value="">请先创建知识库</option>}
           {kbs.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
         </select>
-        <input ref={fileRef} type="file" multiple accept=".pdf,.docx,.txt,.md" disabled={!kbId || uploading}
+        <input ref={fileRef} type="file" multiple
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.log,.md,.csv,.json,.html,.htm,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.webp"
+          disabled={!kbId || uploading}
           onChange={(e) => onFiles(e.target.files)} />
         {uploading && <span className="muted">上传中…</span>}
       </section>
@@ -137,6 +139,11 @@ export default function DocumentsPage({ initialKb }: { initialKb?: string }) {
                 #{c.chunk_index + 1} · {c.char_count} 字
                 {c.page_number !== null && ` · 第 ${c.page_number}${c.page_end && c.page_end !== c.page_number ? `-${c.page_end}` : ""} 页`}
                 {c.has_embedding && ` · 向量 ${c.embedding_dim} 维`}
+                {c.source === "ocr" && (
+                  <span className="badge processing" style={{ marginLeft: 8 }}>
+                    OCR{c.ocr_confidence ? ` ${Math.round(c.ocr_confidence * 100)}%` : ""}
+                  </span>
+                )}
               </div>
               <div className="chunk-body">{c.content}</div>
             </div>

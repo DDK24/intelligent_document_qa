@@ -77,7 +77,9 @@ def process_document(document_id: uuid.UUID) -> None:
                         content=c.content,
                         char_count=len(c.content),
                         page_number=c.page_number,
-                        meta={"page_end": c.page_end, "heading": c.heading},
+                        meta={"page_end": c.page_end, "heading": c.heading,
+                              "source": "ocr" if c.ocr else "text",
+                              "ocr_confidence": c.ocr_confidence},
                         embedding=vec,
                         search_text=search_text_for(c.content),
                     )

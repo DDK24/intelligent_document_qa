@@ -77,11 +77,14 @@ def _strip_repeated_headers_footers(segments: list[ParsedSegment]) -> None:
 
 def clean_document(doc: ParsedDocument) -> ParsedDocument:
     """清洗解析结果，返回新的 ParsedDocument（丢弃清洗后为空的段）。"""
-    segments = [ParsedSegment(clean_text(s.text), s.page, s.heading) for s in doc.segments]
+    segments = [
+        ParsedSegment(clean_text(s.text), s.page, s.heading, s.ocr, s.ocr_confidence)
+        for s in doc.segments
+    ]
     if doc.kind == "pdf":
         _strip_repeated_headers_footers(segments)
         for seg in segments:
             seg.text = "\n".join(l for l in seg.text.split("\n") if not _PAGE_NUMBER.match(l))
             seg.text = reflow_paragraphs(clean_text(seg.text))
     segments = [s for s in segments if s.text.strip()]
-    return ParsedDocument(doc.kind, segments, doc.page_count)
+    return ParsedDocument(doc.kind, segments, doc.page_count, doc.ocr_pages)

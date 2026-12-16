@@ -164,12 +164,14 @@ function SystemTab() {
   return <section className="panel">{rows.map(([k, v]) => <div className="status-row" key={k}><span>{k}</span><b>{v}</b></div>)}</section>;
 }
 
-export default function AdminPage() {
+export default function AdminPage({ embedded = false }: { embedded?: boolean }) {
   const [tab, setTab] = useState<Tab>("stats");
   const tabs: [Tab, string][] = [["stats", "运行统计"], ["users", "用户管理"], ["logs", "操作日志"], ["system", "系统状态"]];
   return (
     <>
-      <header className="topbar"><div><div className="eyebrow">ADMINISTRATION</div><h1>系统管理</h1><p>所有数据均来自真实的数据库记录。</p></div></header>
+      {!embedded && (
+        <header className="topbar"><div><div className="eyebrow">ADMINISTRATION</div><h1>系统管理</h1><p>所有数据均来自真实的数据库记录。</p></div></header>
+      )}
       <div className="tabs">{tabs.map(([k, label]) => <button key={k} className={`tab${tab === k ? " active" : ""}`} onClick={() => setTab(k)}>{label}</button>)}</div>
       {tab === "stats" && <StatsTab />}{tab === "users" && <UsersTab />}{tab === "logs" && <LogsTab />}{tab === "system" && <SystemTab />}
     </>

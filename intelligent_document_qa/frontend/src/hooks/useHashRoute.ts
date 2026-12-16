@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 function current(): string {
   const raw = window.location.hash.replace(/^#/, "");
-  return raw || "/dashboard";
+  return raw || "/knowledge";
 }
 
 /** 极简 hash 路由：不引入额外依赖。 */

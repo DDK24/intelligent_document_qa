@@ -189,6 +189,8 @@ def list_chunks(
             heading=(r.meta or {}).get("heading"),
             has_embedding=r.dim is not None,
             embedding_dim=r.dim,
+            source=(r.meta or {}).get("source", "text"),
+            ocr_confidence=(r.meta or {}).get("ocr_confidence"),
         )
         for r in rows
     ]

@@ -9,7 +9,7 @@ interface EmbeddingInfo { provider: string; model: string; dim: number; note: st
 
 const EMPTY = { name: "", provider: "ollama", base_url: "", model_name: "", api_key: "", temperature: 0.2, max_tokens: "" };
 
-export default function ModelsPage() {
+export default function ModelsPage({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const [active, setActive] = useState<ActiveModel | null>(null);
@@ -76,10 +76,12 @@ export default function ModelsPage() {
 
   return (
     <>
-      <header className="topbar">
-        <div><div className="eyebrow">MODEL SETTINGS</div><h1>模型设置</h1><p>在线 API 与本地 Ollama 可随时切换，无需改动业务代码。</p></div>
-        {isAdmin && <button className="btn primary" onClick={() => openForm("new")}>新增模型配置</button>}
-      </header>
+      {!embedded && (
+        <header className="topbar">
+          <div><div className="eyebrow">MODEL SETTINGS</div><h1>模型设置</h1><p>在线 API 与本地 Ollama 可随时切换，无需改动业务代码。</p></div>
+          {isAdmin && <button className="btn primary" onClick={() => openForm("new")}>新增模型配置</button>}
+        </header>
+      )}
       {message && <div className="form-error">{message}</div>}
 
       <section className="panel">
@@ -102,6 +104,7 @@ export default function ModelsPage() {
         <section className="panel" style={{ marginTop: 16 }}>
           <h3>模型配置</h3>
           <div className="row-actions" style={{ marginBottom: 12 }}>
+            {embedded && <button className="btn primary small" onClick={() => openForm("new")}>新增模型配置</button>}
             <button className="btn small" onClick={() => test("env", "/api/models/test-env")}>测试 .env 默认配置</button>
             <button className="btn small" onClick={() => run(() => api("/api/models/deactivate", { method: "POST" }))}>回退到 .env 默认</button>
           </div>

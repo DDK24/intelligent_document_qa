@@ -12,6 +12,8 @@ class Chunk:
     page_number: int | None = None
     page_end: int | None = None
     heading: str | None = None
+    ocr: bool = False                 # 内容是否含 OCR 识别结果
+    ocr_confidence: float | None = None  # 含 OCR 时的平均置信度
 
 
 @dataclass
@@ -19,6 +21,8 @@ class _Unit:
     text: str
     page: int | None
     heading: str | None
+    ocr: bool = False
+    ocr_confidence: float | None = None
 
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[。！？!?；;])\s*|(?<=\.)\s+")
@@ -77,7 +81,7 @@ def chunk_segments(
             if not paragraph:
                 continue
             for piece in _split_long_paragraph(paragraph, max_chars):
-                units.append(_Unit(piece, seg.page, seg.heading))
+                units.append(_Unit(piece, seg.page, seg.heading, seg.ocr, seg.ocr_confidence))
 
     chunks: list[Chunk] = []
     cur: list[_Unit] = []
@@ -89,6 +93,8 @@ def chunk_segments(
         heading = cur[0].heading
         content = f"{heading}\n{body}" if heading and not body.startswith(heading) else body
         pages = [u.page for u in cur if u.page is not None]
+        ocr_units = [u for u in cur if u.ocr]
+        scores = [u.ocr_confidence for u in ocr_units if u.ocr_confidence is not None]
         chunks.append(
             Chunk(
                 index=len(chunks),
@@ -96,6 +102,8 @@ def chunk_segments(
                 page_number=pages[0] if pages else None,
                 page_end=pages[-1] if pages else None,
                 heading=heading,
+                ocr=bool(ocr_units),
+                ocr_confidence=round(sum(scores) / len(scores), 4) if scores else None,
             )
         )
 

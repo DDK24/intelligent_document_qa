@@ -143,12 +143,19 @@ class OpenAIEmbedding(EmbeddingProvider):
     name = "openai"
 
     def __init__(self, model: str, dim: int, base_url: str, api_key: str | None,
-                 batch_size: int = 16, timeout: float = 120.0, client=None):
+                 batch_size: int = 16, timeout: float = 120.0, client=None, truncate: bool = False):
         super().__init__(model, dim, batch_size)
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
         self._http = client or httpx
+        self.truncate = truncate
+
+    def _fit(self, vectors: list[list[float]]) -> list[list[float]]:
+        """模型输出维度大于目标维度时，截断并重新归一化（火山官方给出的降维做法）。"""
+        if not self.truncate:
+            return vectors
+        return [_normalize(v[:self.dim]) if len(v) > self.dim else v for v in vectors]
 
     def _embed_batch(self, texts: list[str]) -> list[list[float]]:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
@@ -164,7 +171,7 @@ class OpenAIEmbedding(EmbeddingProvider):
         if resp.status_code != 200:
             raise EmbeddingError(f"向量化服务返回 HTTP {resp.status_code}：{resp.text[:300]}")
         data = sorted(resp.json()["data"], key=lambda item: item["index"])
-        return [item["embedding"] for item in data]
+        return self._fit([item["embedding"] for item in data])
 
 
 class SentenceTransformerEmbedding(EmbeddingProvider):
@@ -190,6 +197,27 @@ class SentenceTransformerEmbedding(EmbeddingProvider):
         return self._model.encode(texts, normalize_embeddings=True, batch_size=self.batch_size).tolist()
 
 
+def _active_config_key() -> str | None:
+    """回退方案：复用「模型设置」页面已保存并启用的 API Key。
+
+    Embedding 只能通过 .env 配置，但 .env 里留空时没必要让用户再抄一份密钥。
+    这里读取数据库中启用中的模型配置，与对话模型共用同一个密钥。
+    服务启动时读取一次（get_embedding_provider 有缓存），修改 Key 后需重启后端。
+    """
+    try:
+        from sqlalchemy import select
+
+        from app.core.crypto import decrypt_secret
+        from app.db import SessionLocal
+        from app.models.system import ModelConfig
+
+        with SessionLocal() as db:
+            cfg = db.scalar(select(ModelConfig).where(ModelConfig.is_active.is_(True)))
+            return decrypt_secret(cfg.api_key_encrypted) if cfg is not None else None
+    except Exception:  # noqa: BLE001  数据库不可用时不阻塞，交由调用方报错
+        return None
+
+
 def build_embedding_provider() -> EmbeddingProvider:
     provider = settings.embedding_provider.lower()
     model, dim, batch = settings.embedding_model, settings.embedding_dim, settings.embedding_batch_size
@@ -201,7 +229,8 @@ def build_embedding_provider() -> EmbeddingProvider:
         base = settings.embedding_base_url or settings.openai_base_url
         if not base:
             raise EmbeddingError("EMBEDDING_PROVIDER=openai 需要设置 EMBEDDING_BASE_URL 或 OPENAI_BASE_URL")
-        return OpenAIEmbedding(model, dim, base, settings.embedding_api_key or settings.openai_api_key, batch)
+        key = settings.embedding_api_key or settings.openai_api_key or _active_config_key()
+        return OpenAIEmbedding(model, dim, base, key, batch, truncate=settings.embedding_truncate)
     if provider in ("sentence_transformers", "sentence-transformers", "local"):
         return SentenceTransformerEmbedding(model, dim, batch)
     raise EmbeddingError(f"未知的 EMBEDDING_PROVIDER：{settings.embedding_provider}")

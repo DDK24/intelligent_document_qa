@@ -75,6 +75,8 @@ class ChunkOut(BaseModel):
     heading: str | None
     has_embedding: bool
     embedding_dim: int | None
+    source: str = "text"                  # text | ocr：该分块的文本来自文字层还是 OCR
+    ocr_confidence: float | None = None   # 来自 OCR 时的平均置信度
 
 
 class ChunkPage(BaseModel):

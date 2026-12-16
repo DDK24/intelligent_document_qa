@@ -5,6 +5,11 @@ __pycache__/
 .pytest_cache/
 node_modules/
 dist/
+*.tsbuildinfo
 storage/uploads/*
 !storage/uploads/.gitkeep
 .DS_Store
+# 本地数据库与导出（便携式 PostgreSQL 数据目录、备份、口令文件）
+pgdata/
+backup.sql
+_pw.txt

@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     embedding_base_url: str | None = None  # openai 兼容 provider；为空则回退 OPENAI_BASE_URL
     embedding_api_key: str | None = None   # 为空则回退 OPENAI_API_KEY
     embedding_batch_size: int = 16
+    # 部分向量模型（如豆包 doubao-embedding，2048/2560 维）无法通过接口指定输出维度，
+    # 而 pgvector 的 HNSW 索引上限为 2000 维。开启后把返回向量截断到 EMBEDDING_DIM 并重新归一化
+    # （火山官方文档给出的降维做法）。仅在模型输出维度大于 EMBEDDING_DIM 时生效。
+    embedding_truncate: bool = False
     upload_dir: str = "./storage/uploads"
     max_upload_mb: int = 20
 
@@ -52,6 +56,15 @@ class Settings(BaseSettings):
     ingest_inline: bool = False  # True 时在请求内同步处理（仅测试用）
     ingest_workers: int = 2
     max_parsed_chars: int = 3_000_000
+
+    # ---- OCR（扫描版 PDF / 图片）----
+    # 使用 RapidOCR（PaddleOCR 模型转 ONNX），纯本地离线；未安装时降级为可读报错。
+    ocr_enabled: bool = True
+    # PDF 每页先抽文字层；抽到的字符数少于该值即视为“扫描页”，渲染位图后做 OCR
+    ocr_min_text_chars: int = 20
+    ocr_dpi: int = 200            # 扫描页渲染分辨率，越高越准也越慢
+    # .doc/.xls/.ppt 等旧格式需 LibreOffice 转换；留空则自动探测常见安装路径
+    soffice_path: str | None = None
 
     # ---- 阶段二：认证与安全 ----
     jwt_algorithm: str = "HS256"

@@ -60,6 +60,8 @@ export interface ChunkItem {
   heading: string | null;
   has_embedding: boolean;
   embedding_dim: number | null;
+  source: "text" | "ocr";
+  ocr_confidence: number | null;
 }
 
 export interface ChatSource {

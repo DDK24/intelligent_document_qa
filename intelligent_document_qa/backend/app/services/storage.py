@@ -9,9 +9,45 @@ from app.core.config import settings
 
 ALLOWED_TYPES: dict[str, str] = {
     ".pdf": "application/pdf",
+    # Word
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".doc": "application/msword",
+    # Excel
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".xls": "application/vnd.ms-excel",
+    # PowerPoint
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".ppt": "application/vnd.ms-powerpoint",
+    # 文本
     ".txt": "text/plain",
+    ".log": "text/plain",
     ".md": "text/markdown",
+    ".csv": "text/csv",
+    ".json": "application/json",
+    ".html": "text/html",
+    ".htm": "text/html",
+    # 图片（走 OCR）
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".bmp": "image/bmp",
+    ".tif": "image/tiff",
+    ".tiff": "image/tiff",
+    ".webp": "image/webp",
+}
+
+_OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # .doc/.xls/.ppt 的 OLE 复合文档头
+_OOXML_EXTS = (".docx", ".xlsx", ".pptx")
+_OLE_EXTS = (".doc", ".xls", ".ppt")
+_TEXT_EXTS = (".txt", ".log", ".md", ".csv", ".json", ".html", ".htm")
+_IMAGE_MAGIC = {
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".bmp": (b"BM",),
+    ".tif": (b"II*\x00", b"MM\x00*"),
+    ".tiff": (b"II*\x00", b"MM\x00*"),
+    ".webp": (b"RIFF",),
 }
 _CHUNK = 1024 * 1024
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -46,9 +82,13 @@ def check_magic(path: Path, ext: str) -> None:
         head = f.read(4096)
     if ext == ".pdf" and not head.lstrip().startswith(b"%PDF"):
         raise UploadRejected(400, "文件内容不是有效的 PDF")
-    if ext == ".docx" and not head.startswith(b"PK\x03\x04"):
-        raise UploadRejected(400, "文件内容不是有效的 DOCX")
-    if ext in (".txt", ".md") and b"\x00" in head:
+    if ext in _OOXML_EXTS and not head.startswith(b"PK\x03\x04"):
+        raise UploadRejected(400, f"文件内容不是有效的 {ext[1:].upper()}")
+    if ext in _OLE_EXTS and not head.startswith(_OLE_MAGIC):
+        raise UploadRejected(400, f"文件内容不是有效的旧版 Office 文件（{ext}）")
+    if ext in _IMAGE_MAGIC and not any(head.startswith(m) for m in _IMAGE_MAGIC[ext]):
+        raise UploadRejected(400, f"文件内容不是有效的图片（{ext}）")
+    if ext in _TEXT_EXTS and b"\x00" in head:
         raise UploadRejected(400, "文本文件包含二进制内容")
 
 
