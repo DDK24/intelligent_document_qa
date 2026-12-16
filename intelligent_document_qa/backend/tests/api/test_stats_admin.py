@@ -87,22 +87,3 @@ def test_admin_system_info(client, make_admin):
     assert info["embedding"]["dim"] == 256
     assert info["retrieval"]["mode"] in ("vector", "keyword", "hybrid")
     assert info["upload_bytes"] >= 0 and info["disk_free_bytes"] > 0
-
-
-def test_system_health_requires_admin(client, make_user, make_admin):
-    """运行状态会暴露数据库版本、模型名称并触发真实模型调用，必须鉴权。"""
-    user, admin = make_user("hz1"), make_admin()
-    assert client.get("/health/system").status_code == 401
-    assert client.get("/health/system", headers=user).status_code == 403
-    r = client.get("/health/system", headers=admin)
-    assert r.status_code == 200
-    body = r.json()
-    assert body["overall"] in ("ok", "degraded", "error")
-    assert {s["key"] for s in body["services"]} >= {"backend", "database", "pgvector"}
-
-
-def test_system_health_refresh_is_rate_limited(client, make_admin):
-    admin = make_admin()
-    codes = [client.get("/health/system?refresh=true", headers=admin).status_code for _ in range(4)]
-    assert codes[:3] == [200, 200, 200]
-    assert codes[3] == 429  # 强制刷新会真实调用模型，按用户限频

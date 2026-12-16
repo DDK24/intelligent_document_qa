@@ -58,8 +58,8 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 后端地址：http://127.0.0.1:8000  
 接口文档：http://127.0.0.1:8000/docs  
-健康检查：http://127.0.0.1:8000/health 、`/health/db`（公开）  
-运行状态：http://127.0.0.1:8000/health/system（**仅管理员**，会展示数据库版本、模型名称并可能触发真实模型调用，强制刷新按用户限频）
+健康检查：http://127.0.0.1:8000/health 、`/health/db`（公开；数据库不可用时返回 503）  
+运行状态：`GET /health/system`（**仅管理员**，只读，命中缓存不触发远程调用）；`POST /health/system/refresh` 强制重新探测（会真实调用向量化与对话模型，按用户限频 3 次/分钟）
 
 ## 3. 启动前端
 另开一个 PowerShell 窗口：
@@ -101,6 +101,19 @@ PDF、DOCX、DOC、XLSX、XLS、PPTX、PPT、TXT、LOG、MD、CSV、JSON、HTML�
 - 关键词检索使用中文二元组 + `simple` tsvector；**文件名会一并写入检索文本**，因此「我的专利」这类指代文件名的问题也能召回
 - 覆盖率阈值 `KEYWORD_MIN_COVERAGE` 只统计有效词元（剔除含虚词字符的跨词二元组），避免短查询被阈值误杀
 - 统计「近 7 天」按 `STATS_TIMEZONE`（默认 `Asia/Shanghai`）归并，由数据库换算
+
+## 8. 端口与地址（改端口看这里）
+
+端口统一在 `.env` 里配置，改一处即可，不要再去改脚本：
+
+| 变量 | 作用 | 默认 |
+|---|---|---|
+| `DB_PORT` | 数据库端口（`start.ps1` 探活用；同时要改 `DATABASE_URL` 里的端口与 `docker-compose.yml` 的映射） | 5432 |
+| `BACKEND_PORT` | 后端 uvicorn 监听端口；前端代理目标由 `vite.config.ts` 自动读取 | 8000 |
+| `FRONTEND_PORT` | 前端开发服务器端口；改它要同步改 `CORS_ORIGINS` | 5173 |
+
+读取方：`start.ps1`（读 `.env`）、`frontend/vite.config.ts`（读根目录 `.env`，可用 `VITE_PORT` / `VITE_API_TARGET` 单独覆盖）、`backend/app/core/config.py`（`DATABASE_URL`、`CORS_ORIGINS`、`OLLAMA_BASE_URL` 等）。
+Ollama 默认地址 `http://localhost:11434`，在 `.env` 的 `OLLAMA_BASE_URL` 里改。
 
 ## 重要安全说明
 - 不要把真实 API Key 提交到 Git；`.env` 已加入 `.gitignore`。

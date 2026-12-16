@@ -70,6 +70,17 @@
 - OCR 识别准确率未评估（目前只有 1 份扫描件的成功记录）；
 - 未做并发与性能压测。
 
+## 2026-12-16 接口规范化与配置集中化（第二轮）
+
+| 项 | 改动 | 验证 |
+|---|---|---|
+| `GET /health/system` | 改为只读：不触发远程探测，命中缓存或提示「尚未检测」 | `test_health_get_does_not_probe_remote_services` |
+| `POST /health/system/refresh` | 强制重新探测（管理员 + 每用户 3 次/分钟） | `test_system_health_refresh_is_rate_limited`、`test_refresh_result_is_served_by_get` |
+| `GET /health/db` | 数据库不可用时返回 503（此前为 200 + error 体） | `test_health_db_returns_503_when_database_unavailable` |
+| 端口配置 | 新增 `DB_PORT` / `BACKEND_PORT` / `FRONTEND_PORT`，`start.ps1` 与 `frontend/vite.config.ts` 都从 `.env` 读取 | 配置解析实测 `port=5173`、`proxy=http://127.0.0.1:8000` |
+
+本轮测试：单元 85 + 接口 68 = **153 项通过**（新增 `tests/api/test_health.py` 6 项）；`npm run build` 通过。
+
 ## 下一步
 
 按 `NEXT_TASKS.md` 进入阶段 B：准备真实语料与标注问题集，编写检索评估与性能脚本，用实验数据校准默认参数；

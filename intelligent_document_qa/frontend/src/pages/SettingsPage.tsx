@@ -96,7 +96,10 @@ function HealthTab() {
   const load = useCallback(async (refresh: boolean) => {
     setChecking(true);
     try {
-      const data = await api<SystemHealth>(`/health/system${refresh ? "?refresh=true" : ""}`);
+      // 只读用 GET（命中缓存，不触发远程调用）；强制重新探测走 POST（后端按用户限频）
+      const data = refresh
+        ? await api<SystemHealth>("/health/system/refresh", { method: "POST" })
+        : await api<SystemHealth>("/health/system");
       setHealth(data);
       setError("");
     } catch (e) {

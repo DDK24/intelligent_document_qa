@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import logging
 
@@ -72,21 +73,30 @@ def database_health():
         check_database()
         return {"status": "ok", "database": "connected", "pgvector": check_pgvector()}
     except Exception as exc:
-        return {"status": "error", "detail": str(exc)}
+        # 数据库不可用时返回 503，而不是 200 里塞 error，避免监控把故障当正常
+        return JSONResponse(status_code=503, content={"status": "error", "detail": str(exc)})
 
 
 @app.get("/health/system")
-def system_health_endpoint(refresh: bool = False, user: User = Depends(require_admin)):
+def system_health_endpoint(user: User = Depends(require_admin)):
     """各依赖服务的健康状态（仅管理员可见，不包含任何密钥）。
 
-    会暴露数据库版本、模型名称、磁盘空间等信息，并可能触发真实的模型调用，
-    因此必须鉴权；refresh 会跳过缓存重新探测，按用户限频。
+    GET 是只读的：只返回缓存或本地检查结果，不触发向量化与对话模型的远程调用。
+    需要立即重新探测时由前端调用 POST /health/system/refresh。
     """
     from app.services.health import system_health
 
-    if refresh and not _health_refresh_limiter.allow(str(user.id)):
+    return system_health(refresh=False, allow_probe=False)
+
+
+@app.post("/health/system/refresh")
+def system_health_refresh(user: User = Depends(require_admin)):
+    """强制重新探测（会真实调用向量化与对话模型，产生费用），按用户限频。"""
+    from app.services.health import system_health
+
+    if not _health_refresh_limiter.allow(str(user.id)):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="刷新过于频繁，请稍后再试",
         )
-    return system_health(refresh=refresh)
+    return system_health(refresh=True, allow_probe=True)

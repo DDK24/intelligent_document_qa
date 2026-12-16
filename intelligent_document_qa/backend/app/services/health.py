@@ -151,13 +151,16 @@ def _check_libreoffice() -> dict:
     return {"status": "warn", "detail": "未检测到 LibreOffice，旧版 .doc/.xls/.ppt 无法解析"}
 
 
-def _probe_cached(key: str, fn, timeout: float, ttl: float, refresh: bool) -> dict:
+def _probe_cached(key: str, fn, timeout: float, ttl: float, refresh: bool, allow_probe: bool = True) -> dict:
     now = time.monotonic()
     if not refresh:
         with _LOCK:
             hit = _CACHE.get(key)
-            if hit is not None and now - hit[0] < ttl:
+            # 只读请求（GET）不触发远程探测：有缓存就用（即使已过期），没有就明确告知尚未检测
+            if hit is not None and (now - hit[0] < ttl or not allow_probe):
                 return dict(hit[1])
+        if not allow_probe:
+            return {"status": "warn", "detail": "尚未检测，请点击「重新检测」"}
     future = _EXECUTOR.submit(fn)
     try:
         result = future.result(timeout=timeout)
@@ -170,8 +173,11 @@ def _probe_cached(key: str, fn, timeout: float, ttl: float, refresh: bool) -> di
     return result
 
 
-def system_health(refresh: bool = False) -> dict:
-    """返回所有依赖服务的状态；overall 为 ok / degraded / error。"""
+def system_health(refresh: bool = False, allow_probe: bool = True) -> dict:
+    """返回所有依赖服务的状态；overall 为 ok / degraded / error。
+
+    allow_probe=False 时不做远程探测（不调用向量化与对话模型），供只读的 GET 使用。
+    """
     services: list[dict] = [
         {"key": "backend", "name": "后端 API", "status": "ok", "detail": "服务正常"},
         {"key": "database", "name": "数据库", **_check_database()},
@@ -180,12 +186,14 @@ def system_health(refresh: bool = False) -> dict:
         {
             "key": "embedding",
             "name": "向量化服务",
-            **_probe_cached("embedding", _probe_embedding, timeout=10.0, ttl=_EMBEDDING_TTL, refresh=refresh),
+            **_probe_cached("embedding", _probe_embedding, timeout=10.0, ttl=_EMBEDDING_TTL,
+                            refresh=refresh, allow_probe=allow_probe),
         },
         {
             "key": "llm",
             "name": "对话模型",
-            **_probe_cached("llm", _probe_llm, timeout=15.0, ttl=_LLM_TTL, refresh=refresh),
+            **_probe_cached("llm", _probe_llm, timeout=15.0, ttl=_LLM_TTL,
+                            refresh=refresh, allow_probe=allow_probe),
         },
         {"key": "storage", "name": "文件存储", **_check_storage()},
         {"key": "libreoffice", "name": "旧版 Office 转换", **_check_libreoffice()},

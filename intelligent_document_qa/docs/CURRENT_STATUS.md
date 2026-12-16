@@ -118,10 +118,13 @@
 
 ### 已修复的问题
 
-- 接口测试由 35/61 失败变为 **149 项全部通过**（单元 85 + 接口 64）；
+- 接口测试由 35/61 失败变为 **153 项全部通过**（单元 85 + 接口 68）；
 - 关键词检索漏召回：文件名写入检索文本（迁移 0005 回填），覆盖率只统计有效词元，实测同一查询由 0 条变为 20 条；
 - 统计「近 7 天」改由数据库按 `STATS_TIMEZONE` 换算，消除跨日错位；
 - 非法角色统一为 422 口径；`/health/system` 改为仅管理员可访问并限频；
+- `/health/system` 的 GET 改为只读（不触发远程探测），强制探测拆到 `POST /health/system/refresh`；
+- `/health/db` 在数据库不可用时返回 503；
+- 端口集中到 `.env`（`DB_PORT` / `BACKEND_PORT` / `FRONTEND_PORT`），`start.ps1` 与 `frontend/vite.config.ts` 共用这一份配置；
 - 交付包不再包含 `.env`、`pgdata/`、`backup.sql` 与口令文件（见 `.gitignore` 与重新打包说明）。
 
 ### 新增能力
